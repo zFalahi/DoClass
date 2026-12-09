@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docclass"
+version = "0.1.0"
+description = "AI Document Classification Agent (MVP): classifies local documents by information sensitivity"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pypdf>=5.0",
+    "python-docx>=1.1",
+    "openpyxl>=3.1",
+    "python-pptx>=1.0",
+    "PyYAML>=6.0",
+    "pydantic>=2.6",
+]
+
+[project.optional-dependencies]
+anthropic = ["anthropic>=2.0"]
+dev = ["pytest>=8.0", "anthropic>=2.0"]
+
+[project.scripts]
+docclass = "docclass.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["docclass*"]
+
+[tool.setuptools.package-data]
+"docclass.webui" = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

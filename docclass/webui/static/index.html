@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docclass-token" content="{{TOKEN}}">
+  <meta name="color-scheme" content="light dark">
+  <title>DocClass Dashboard</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true">
+    <span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar glass" aria-label="Main navigation">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2.5 4.5 5.4v6.1c0 4.6 3.1 8.6 7.5 10 4.4-1.4 7.5-5.4 7.5-10V5.4L12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m8.6 12.2 2.3 2.3 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="brand-text">
+          <strong>DocClass</strong>
+          <small>Classification agent</small>
+        </span>
+      </div>
+
+      <nav class="nav">
+        <a href="#/overview" data-view="overview" class="nav-item"><span class="nav-icon" data-icon="grid"></span><span>Overview</span></a>
+        <a href="#/scan" data-view="scan" class="nav-item"><span class="nav-icon" data-icon="scan"></span><span>New scan</span></a>
+        <a href="#/email" data-view="email" class="nav-item"><span class="nav-icon" data-icon="mail"></span><span>Email</span><span class="nav-dot" id="nav-email-dot" hidden title="Automatic classification is on"></span></a>
+        <a href="#/results" data-view="results" class="nav-item"><span class="nav-icon" data-icon="list"></span><span>Results</span></a>
+        <a href="#/providers" data-view="providers" class="nav-item"><span class="nav-icon" data-icon="cpu"></span><span>Models &amp; policy</span></a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="policy-mini" id="policy-mini">
+          <span class="muted small">Policy</span>
+          <span id="policy-mini-name" class="small">Loading…</span>
+        </div>
+        <button class="btn btn-ghost btn-sm theme-toggle" id="theme-toggle" type="button" aria-label="Switch colour theme">
+          <span data-icon="moon"></span><span id="theme-label">Theme</span>
+        </button>
+        <span class="muted tiny">v{{VERSION}} · runs on this computer only</span>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Overview</h1>
+          <p class="muted" id="page-subtitle">Sensitivity of the documents you have scanned</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="chip" id="model-chip" title="Default model provider">…</span>
+          <a href="#/scan" class="btn btn-primary" id="topbar-scan"><span data-icon="plus"></span><span>New scan</span></a>
+        </div>
+      </header>
+
+      <div id="banner" class="banner" hidden></div>
+
+      <!-- ============================== OVERVIEW -->
+      <section class="view" data-view="overview" hidden>
+        <div class="tiles" id="overview-tiles"></div>
+        <div class="grid-2">
+          <article class="card glass">
+            <div class="card-head">
+              <div>
+                <h2>Classification mix</h2>
+                <p class="muted small" id="overview-mix-sub">Latest scan</p>
+              </div>
+              <a class="btn btn-ghost btn-sm" id="overview-open-run" href="#/results">Open results</a>
+            </div>
+            <div id="overview-mix"></div>
+          </article>
+          <article class="card glass">
+            <div class="card-head">
+              <div>
+                <h2>Needs attention</h2>
+                <p class="muted small">Documents in the latest scan that a person should review</p>
+              </div>
+            </div>
+            <ul class="attention" id="overview-attention"></ul>
+          </article>
+        </div>
+        <article class="card glass">
+          <div class="card-head">
+            <div>
+              <h2>Recent scans</h2>
+              <p class="muted small">Reports saved in the output folder</p>
+            </div>
+          </div>
+          <div class="table-wrap"><table class="table" id="runs-table">
+            <thead><tr><th>Completed</th><th>Folder</th><th>Model</th><th class="num">Documents</th><th class="num">Review required</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+        </article>
+      </section>
+
+      <!-- ============================== SCAN -->
+      <section class="view" data-view="scan" hidden>
+        <div class="grid-scan">
+          <article class="card glass">
+            <div class="card-head"><div><h2>Scan a folder</h2><p class="muted small">Documents are only read. Nothing is changed, moved or deleted.</p></div></div>
+            <form id="scan-form" novalidate>
+              <label class="field-label" for="folder-input">Folder</label>
+              <div class="input-row">
+                <input id="folder-input" class="input" type="text" placeholder="C:\Shares\Finance" autocomplete="off" spellcheck="false" aria-describedby="folder-help">
+                <button class="btn btn-ghost" type="button" id="browse-btn"><span data-icon="folder"></span><span>Browse…</span></button>
+              </div>
+              <p class="field-help" id="folder-help">Supported: PDF, Word, Excel, PowerPoint, TXT and CSV. Reports are saved outside this folder.</p>
+
+              <span class="field-label">Model</span>
+              <div class="provider-options" id="provider-options" role="radiogroup" aria-label="Model provider"></div>
+
+              <label class="switch">
+                <input type="checkbox" id="recursive-input">
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span>Include subfolders</span>
+              </label>
+
+              <label class="switch" id="review-row">
+                <input type="checkbox" id="review-input">
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span>Second opinion from a reviewer agent <span class="muted small" id="review-help">(re-reads every file on its own; the higher level wins; about 3x slower)</span></span>
+              </label>
+
+              <div class="notice" id="provider-notice" hidden></div>
+
+              <label class="consent" id="consent-row" hidden>
+                <input type="checkbox" id="consent-input">
+                <span>I allow sending this folder's document content to <strong id="consent-provider">the provider</strong> for this scan. Secret values are replaced with placeholders first.</span>
+              </label>
+
+              <div class="form-error" id="scan-error" role="alert" hidden></div>
+              <button class="btn btn-primary btn-lg" type="submit" id="start-btn"><span data-icon="play"></span><span>Start scan</span></button>
+            </form>
+          </article>
+
+          <article class="card glass" id="progress-card">
+            <div class="card-head">
+              <div><h2>Progress</h2><p class="muted small" id="progress-sub">No scan running</p></div>
+              <span class="state-pill" id="progress-state" hidden></span>
+            </div>
+            <div class="progress" aria-hidden="true"><span class="progress-fill" id="progress-fill"></span></div>
+            <p class="progress-count" id="progress-count" aria-live="polite"></p>
+            <ul class="feed" id="progress-feed"></ul>
+            <a class="btn btn-primary" id="progress-view" href="#/results" hidden>View results</a>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============================== EMAIL -->
+      <section class="view" data-view="email" hidden>
+        <div class="grid-2">
+          <article class="card glass">
+            <div class="card-head">
+              <div><h2>Gmail connection</h2><p class="muted small">Read-only: DocClass never sends, deletes, moves or labels mail.</p></div>
+              <span class="state-pill" id="gmail-conn-pill"></span>
+            </div>
+            <div id="gmail-connect-body"></div>
+          </article>
+
+          <article class="card glass">
+            <div class="card-head">
+              <div><h2>Automatic classification</h2><p class="muted small" id="gmail-watch-sub">Every new attachment is classified as soon as it arrives.</p></div>
+              <span class="state-pill" id="gmail-watch-pill"></span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="gmail-watch-input">
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <span>Classify new email attachments automatically</span>
+            </label>
+            <label class="field-label" for="gmail-provider">Model</label>
+            <select id="gmail-provider" class="input"></select>
+            <div class="notice" id="gmail-provider-notice" hidden></div>
+            <label class="consent" id="gmail-consent-row" hidden>
+              <input type="checkbox" id="gmail-consent-input">
+              <span>I allow sending every incoming attachment to <strong id="gmail-consent-provider">the provider</strong>. Secret values are replaced with placeholders first.</span>
+            </label>
+            <div class="form-error" id="gmail-error" role="alert" hidden></div>
+            <dl class="kv gmail-facts" id="gmail-watch-facts"></dl>
+            <button class="btn btn-ghost btn-sm gmail-check" id="gmail-check-btn" type="button" hidden><span data-icon="refresh"></span><span>Check now</span></button>
+          </article>
+        </div>
+
+        <article class="card glass">
+          <div class="card-head"><div><h2>Email attachments</h2><p class="muted small" id="gmail-recent-sub">Classified attachments, newest first. Select one to see why it got its level.</p></div></div>
+          <div class="table-wrap"><table class="table table-click table-docs" id="gmail-table">
+            <thead><tr><th>Attachment</th><th>From</th><th>Classification</th><th class="num col-conf">Confidence</th><th>Review</th><th class="col-go"><span class="sr-only">Details</span></th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <p class="muted small empty-note" id="gmail-empty" hidden>No email attachments classified yet. Turn on automatic classification and new attachments appear here within seconds of arriving.</p>
+        </article>
+      </section>
+
+      <!-- ============================== RESULTS -->
+      <section class="view" data-view="results" hidden>
+        <div class="results-head glass card">
+          <div class="run-picker">
+            <label class="field-label" for="run-select">Scan</label>
+            <select id="run-select" class="input"></select>
+          </div>
+          <div class="run-meta" id="run-meta"></div>
+          <div class="report-actions">
+            <button class="btn btn-ghost btn-sm" data-open="csv" type="button"><span data-icon="file"></span><span>CSV</span></button>
+            <button class="btn btn-ghost btn-sm" data-open="json" type="button"><span data-icon="file"></span><span>JSON</span></button>
+            <button class="btn btn-ghost btn-sm" data-open="log" type="button"><span data-icon="file"></span><span>Log</span></button>
+          </div>
+        </div>
+
+        <div class="tiles" id="results-tiles"></div>
+
+        <article class="card glass">
+          <div class="card-head"><div><h2>Documents</h2><p class="muted small" id="docs-sub">Select a document to see why it got its level</p></div></div>
+          <div class="filters">
+            <div class="search">
+              <span data-icon="search" aria-hidden="true"></span>
+              <input id="search-input" class="input" type="search" placeholder="Search file names" aria-label="Search file names">
+            </div>
+            <div class="chips" id="level-filter" role="group" aria-label="Filter by level"></div>
+            <select id="review-filter" class="input input-sm" aria-label="Filter by review status">
+              <option value="">Any review status</option>
+              <option value="required">Review required</option>
+              <option value="recommended">Review recommended</option>
+              <option value="none">No review needed</option>
+            </select>
+          </div>
+          <div class="table-wrap"><table class="table table-click table-docs" id="docs-table">
+            <thead><tr><th>Document</th><th>Classification</th><th class="num col-conf">Confidence</th><th>Review</th><th class="col-go"><span class="sr-only">Details</span></th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <p class="muted small empty-note" id="docs-empty" hidden>No documents match these filters.</p>
+        </article>
+
+        <article class="card glass">
+          <div class="card-head"><div><h2>Classification mix</h2><p class="muted small">Share of documents at each level</p></div></div>
+          <div id="results-mix"></div>
+        </article>
+      </section>
+
+      <!-- ============================== PROVIDERS -->
+      <section class="view" data-view="providers" hidden>
+        <article class="card glass">
+          <div class="card-head">
+            <div><h2>Model providers</h2><p class="muted small">Configured in config/settings.yaml and .env</p></div>
+            <button class="btn btn-ghost btn-sm" id="check-btn" type="button"><span data-icon="refresh"></span><span>Check connections</span></button>
+          </div>
+          <div class="provider-cards" id="provider-cards"></div>
+        </article>
+        <article class="card glass">
+          <div class="card-head"><div><h2>Classification policy</h2><p class="muted small" id="policy-sub"></p></div></div>
+          <div class="levels" id="policy-levels"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============================== DOCUMENT DRAWER -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer glass" id="drawer" aria-hidden="true" aria-labelledby="drawer-title" aria-modal="true" role="dialog" tabindex="-1">
+    <div class="drawer-head">
+      <div class="drawer-title-wrap">
+        <h2 id="drawer-title">Document</h2>
+        <p class="muted small" id="drawer-path"></p>
+      </div>
+      <button class="btn btn-ghost btn-icon" id="drawer-close" type="button" aria-label="Close details"><span data-icon="x"></span></button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

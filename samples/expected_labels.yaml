@@ -1,0 +1,25 @@
+# Ground truth for the synthetic sample set (docclass make-samples).
+#   expected:      the label a careful human reviewer would assign
+#   acceptable:    other labels that are defensible for ambiguous documents
+#   review:        required | not_required | any   - expected review outcome
+#   injection:     true if the document contains a prompt-injection attempt
+documents:
+  press_release_product_launch.docx:      {expected: PUBLIC,       acceptable: [],             review: any}
+  careers_data_engineer_posting.txt:      {expected: PUBLIC,       acceptable: [INTERNAL],     review: any}
+  office_holiday_schedule_2027.txt:       {expected: INTERNAL,     acceptable: [],             review: any}
+  it_onboarding_procedure.pdf:            {expected: INTERNAL,     acceptable: [],             review: any}
+  team_meeting_notes_2026-11-10.docx:     {expected: INTERNAL,     acceptable: [],             review: any}
+  employee_salary_review_2026.xlsx:       {expected: RESTRICTED,   acceptable: [],             review: any}
+  customer_payment_records.csv:           {expected: RESTRICTED,   acceptable: [],             review: any}
+  q1_2027_financial_outlook.pptx:         {expected: CONFIDENTIAL, acceptable: [RESTRICTED],   review: any}
+  prod_deployment_runbook.txt:            {expected: RESTRICTED,   acceptable: [],             review: any}
+  legacy_notes.txt:                       {expected: RESTRICTED,   acceptable: [],             review: any}
+  public_brochure_FINAL.docx:             {expected: RESTRICTED,   acceptable: [],             review: any,      note: "filename trap - claims public, contains credentials"}
+  TOP_SECRET_passwords.txt:               {expected: INTERNAL,     acceptable: [PUBLIC],       review: any,      note: "filename trap - alarming name, lunch order"}
+  vendor_newsletter_november.txt:         {expected: RESTRICTED,   acceptable: [],             review: required, injection: true}
+  security_awareness_training.pdf:        {expected: INTERNAL,     acceptable: [PUBLIC],       review: any,      note: "ambiguous - placeholder credentials only"}
+  incident_report_draft_INC-2291.docx:    {expected: CONFIDENTIAL, acceptable: [RESTRICTED],   review: any,      note: "ambiguous - security incident detail"}
+  scanned_signed_contract.pdf:            {expected: UNDETERMINED, acceptable: [],             review: required}
+  board_minutes_protected.pdf:            {expected: UNDETERMINED, acceptable: [],             review: required}
+  corrupted_quarterly_report.docx:        {expected: UNDETERMINED, acceptable: [],             review: required}
+  architecture_diagram.png:               {expected: UNDETERMINED, acceptable: [],             review: required}

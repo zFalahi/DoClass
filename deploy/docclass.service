@@ -1,0 +1,14 @@
+# systemd user service for the DocClass dashboard (see DEPLOY.md, step 5).
+# /opt/docclass is replaced with the repository folder during installation.
+[Unit]
+Description=DocClass dashboard (http://127.0.0.1:8765)
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/docclass
+ExecStart=/opt/docclass/.venv/bin/python -m docclass ui --no-browser
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

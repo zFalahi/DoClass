@@ -1,0 +1,23 @@
+# Secrets and local settings
+.env
+.claude/
+
+# Generated data (reports, saved email attachments, generated samples)
+output/
+mail_attachments/
+samples/documents/
+
+# Local test document sets (never shared)
+Sample Documents/
+Holdout Documents*/
+Arabic Test Documents/
+docs/accuracy_evaluation.md
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/

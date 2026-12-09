@@ -1,0 +1,123 @@
+# ---------------------------------------------------------------------------
+# Document Classification Agent - application settings
+#
+# Values of the form ${VAR:-default} are read from environment variables
+# (or the .env file in the project root) with an optional default.
+# Credentials are NEVER stored here - only the *name* of the env variable.
+# ---------------------------------------------------------------------------
+
+# Provider used when none is given on the command line.
+provider: ${DOCCLASS_PROVIDER:-ollama}
+
+# Safety switch. While false, document content is never sent to a provider
+# that is outside this machine / private network (e.g. the Anthropic API).
+# Can also be enabled for a single run with `--allow-external`.
+allow_external_processing: ${DOCCLASS_ALLOW_EXTERNAL_PROCESSING:-false}
+
+# Replace values found by "secret" detectors (passwords, keys, card numbers,
+# national IDs...) with [REDACTED ...] markers before content is given to any
+# model. The model still learns that a secret of that type was present.
+redact_secrets_before_llm: true
+
+providers:
+  ollama:                       # local model served by Ollama (https://ollama.com)
+    type: ollama
+    base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}
+    model: ${OLLAMA_MODEL:-qwen2.5:7b-instruct}
+    context_tokens: 16384       # Ollama's default context is small; raise it explicitly
+    timeout_seconds: 300
+
+  qwen3:                        # Qwen3 8B on the same local Ollama server
+    type: ollama
+    base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}
+    model: ${QWEN3_MODEL:-qwen3:8b}
+    context_tokens: ${QWEN3_CONTEXT_TOKENS:-8192}   # 8k keeps more of the model on a 6 GB GPU; longer documents are flagged for review
+    think: ${QWEN3_THINK:-false}  # true = reason before answering (slower, sometimes more careful)
+    timeout_seconds: 600
+
+  local_openai:                 # any local OpenAI-compatible server (LM Studio, llama.cpp, vLLM)
+    type: openai_compatible
+    base_url: ${LOCAL_LLM_BASE_URL:-http://localhost:1234/v1}
+    model: ${LOCAL_LLM_MODEL:-local-model}
+    api_key_env: LOCAL_LLM_API_KEY
+    response_format: json_schema   # json_schema | json_object | none
+    timeout_seconds: 300
+
+  anthropic:                    # Claude via the Anthropic API (EXTERNAL processing)
+    type: anthropic
+    model: ${ANTHROPIC_MODEL:-claude-opus-5-5}
+    api_key_env: ANTHROPIC_API_KEY
+    effort: high                # low | medium | high | xhigh | max
+    max_tokens: 16000
+    refusal_fallback: true      # server-side fallback model if a request is declined
+    timeout_seconds: 300
+    sdk_max_retries: 3          # SDK retries 408/409/429/5xx with backoff
+
+  sonnet:                       # Claude Sonnet via the Anthropic API (EXTERNAL processing)
+    type: anthropic
+    model: ${SONNET_MODEL:-claude-sonnet-5-5}
+    api_key_env: ANTHROPIC_API_KEY
+    effort: high                # low | medium | high | xhigh | max
+    max_tokens: 16000
+    refusal_fallback: true
+    timeout_seconds: 300
+    sdk_max_retries: 3
+
+  qwen3_reviewer:               # second-opinion reviewer: same local model, thinking mode (slower, reasons first)
+    type: ollama
+    base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}
+    model: ${REVIEWER_MODEL:-qwen3:8b}
+    context_tokens: ${QWEN3_CONTEXT_TOKENS:-8192}
+    think: ${REVIEWER_THINK:-true}
+    max_output_tokens: 3500     # reasoning + answer; a stuck answer is cut off here instead of hanging
+    timeout_seconds: 900
+
+  mock:                         # test mode - no model, no network, no API credits
+    type: mock
+
+limits:
+  max_file_size_mb: 25          # larger files are not opened; they are flagged for review
+  max_pages: 500                # PDF pages read
+  max_rows_per_sheet: 5000      # spreadsheet / CSV rows read per sheet
+  max_extracted_chars: 2000000  # hard cap on text held in memory per document
+  max_chars_for_llm: 48000      # content sent to the model; longer text is truncated
+                                # (truncation lowers confidence and forces review)
+
+# Second-opinion reviewer agent: after classification, an independent agent re-reads
+# each document and classifies it again without seeing the first answer. If it rates a
+# document higher, the level is raised; if lower, the higher level is kept. Any
+# disagreement lowers confidence and sends the document to a person. About 3x slower.
+reviewer:
+  enabled: ${DOCCLASS_REVIEWER:-false}    # true = classify runs the reviewer (about 3x slower) unless --no-review
+  provider: ${DOCCLASS_REVIEWER_PROVIDER:-qwen3_reviewer}
+  scope: below_top                        # below_top: skip documents already at the highest level | all
+  on_disagreement: ${DOCCLASS_REVIEWER_ON_DISAGREEMENT:-raise}   # raise: a higher second opinion raises the level | flag: only flag it for a person
+
+classification:
+  max_llm_attempts: 3           # retries for invalid output / transient model errors
+  retry_backoff_seconds: 2.0
+
+scan:
+  recursive: false
+  include_hidden: false
+  follow_symlinks: false
+  report_unsupported_files: true   # list unsupported files in the report (review required)
+
+output_dir: ${DOCCLASS_OUTPUT_DIR:-output}   # relative to the project root; must be outside the input folder
+
+# Gmail connector: `docclass gmail connect` (one-time sign-in), then `docclass gmail watch`.
+# Read-only access (gmail.readonly): the agent never sends, deletes, moves or labels mail.
+gmail:
+  # OAuth client ("Desktop app") JSON downloaded from Google Cloud, and the sign-in token the
+  # agent saves. Empty = the per-user folder %APPDATA%\DocClass (outside the project, so a
+  # folder scan can never pick them up).
+  credentials_file: ${GMAIL_CREDENTIALS_FILE:-}
+  token_file: ${GMAIL_TOKEN_FILE:-}
+  download_dir: ${GMAIL_DOWNLOAD_DIR:-mail_attachments}   # attachments are saved here, then classified
+  label: INBOX                 # only mail with this label is watched
+  query: has:attachment        # Gmail search terms added to every check
+  poll_seconds: ${GMAIL_POLL_SECONDS:-30}   # how often to check for new mail (minimum 10)
+  keep_attachments: true       # false = delete the saved copy once it has been classified
+
+logging:
+  level: INFO

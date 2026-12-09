@@ -1,0 +1,13 @@
+# Core (document extraction, config, validation)
+pypdf>=5.0
+python-docx>=1.1
+openpyxl>=3.1
+python-pptx>=1.0
+PyYAML>=6.0
+pydantic>=2.6
+
+# Optional: Claude via the Anthropic API (external processing)
+anthropic>=2.0
+
+# Tests
+pytest>=8.0
